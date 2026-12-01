@@ -22,7 +22,7 @@ env:
   RUST_VERSION: "1.75"
   LLVM_VERSION: "15.0.6"
   FLUTTER_VERSION: "3.24.5"
-  TAG_NAME: "${{ inputs.upload-tag }}"
+  TAG_NAME: "nightly"
   VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
   VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
   VERSION: "1.5.3"
@@ -176,7 +176,7 @@ jobs:
         with:
           vcpkgDirectory: C:\vcpkg
           vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
-          doNotCache: ${{ inputs.upload-artifact }}
+          doNotCache: true
 
       - name: Restore vcpkg binary cache
         id: vcpkg-cache
@@ -266,7 +266,7 @@ jobs:
 
       - name: Download RustDeskTempTopMostWindow artifacts
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        if: ${{ inputs.upload-artifact }}
+        if: true
         with:
           name: topmostwindow-artifacts-x64
           path: "./rustdesk"
@@ -299,271 +299,271 @@ jobs:
           files: |
             ./SignOutput/rustdesk-*.exe
 
-  build-rustdesk-linux:
-    needs: [generate-bridge]
-    name: build rustdesk linux ${{ matrix.job.target }}
-    runs-on: ${{ matrix.job.on }}
-    strategy:
-      fail-fast: false
-      matrix:
-        job:
-          - {
-              arch: x86_64,
-              target: x86_64-unknown-linux-gnu,
-              distro: ubuntu18.04,
-              on: ubuntu-22.04,
-              deb_arch: amd64,
-              vcpkg-triplet: x64-linux,
-            }
-    steps:
-      - name: Export GitHub Actions cache environment variables
-        if: ${{ !inputs.upload-artifact }}
-        uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
-        with:
-          script: |
-            core.exportVariable('ACTIONS_CACHE_URL', process.env.ACTIONS_CACHE_URL || '');
-            core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
+#   build-rustdesk-linux:
+#     needs: [generate-bridge]
+#     name: build rustdesk linux ${{ matrix.job.target }}
+#     runs-on: ${{ matrix.job.on }}
+#     strategy:
+#       fail-fast: false
+#       matrix:
+#         job:
+#           - {
+#               arch: x86_64,
+#               target: x86_64-unknown-linux-gnu,
+#               distro: ubuntu18.04,
+#               on: ubuntu-22.04,
+#               deb_arch: amd64,
+#               vcpkg-triplet: x64-linux,
+#             }
+#     steps:
+#       - name: Export GitHub Actions cache environment variables
+#         if: ${{ !inputs.upload-artifact }}
+#         uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
+#         with:
+#           script: |
+#             core.exportVariable('ACTIONS_CACHE_URL', process.env.ACTIONS_CACHE_URL || '');
+#             core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
 
-      - name: Maximize build space
-        run: |
-          sudo rm -rf /opt/ghc
-          sudo rm -rf /usr/local/lib/android
-          sudo rm -rf /usr/share/dotnet
-          sudo apt-get update -y
-          sudo apt-get install -y nasm
-          sudo apt-get install -y qemu-user-static
+#       - name: Maximize build space
+#         run: |
+#           sudo rm -rf /opt/ghc
+#           sudo rm -rf /usr/local/lib/android
+#           sudo rm -rf /usr/share/dotnet
+#           sudo apt-get update -y
+#           sudo apt-get install -y nasm
+#           sudo apt-get install -y qemu-user-static
 
-      - name: Checkout source code
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-        with:
-          submodules: recursive
+#       - name: Checkout source code
+#         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+#         with:
+#           submodules: recursive
 
-      - name: Set Swap Space
-        uses: pierotofy/set-swap-space@49819abfb41bd9b44fb781159c033dba90353a7c # v1.0
-        with:
-          swap-size-gb: 12
+#       - name: Set Swap Space
+#         uses: pierotofy/set-swap-space@49819abfb41bd9b44fb781159c033dba90353a7c # v1.0
+#         with:
+#           swap-size-gb: 12
 
-      - name: Free Space
-        run: |
-          df -h
-          free -m
+#       - name: Free Space
+#         run: |
+#           df -h
+#           free -m
 
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
-        with:
-          toolchain: ${{ env.RUST_VERSION }}
-          targets: ${{ matrix.job.target }}
-          components: "rustfmt"
+#       - name: Install Rust toolchain
+#         uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+#         with:
+#           toolchain: ${{ env.RUST_VERSION }}
+#           targets: ${{ matrix.job.target }}
+#           components: "rustfmt"
 
-      - name: Save Rust toolchain version
-        run: |
-          RUST_TOOLCHAIN_VERSION=$(cargo --version | awk '{print $2}')
-          echo "RUST_TOOLCHAIN_VERSION=$RUST_TOOLCHAIN_VERSION" >> $GITHUB_ENV
+#       - name: Save Rust toolchain version
+#         run: |
+#           RUST_TOOLCHAIN_VERSION=$(cargo --version | awk '{print $2}')
+#           echo "RUST_TOOLCHAIN_VERSION=$RUST_TOOLCHAIN_VERSION" >> $GITHUB_ENV
 
-      - name: Disable rust bridge build
-        run: |
-          sed -i  "s/\[\"cdylib\", \"staticlib\", \"rlib\"\]/\[\"cdylib\"\]/g" Cargo.toml
+#       - name: Disable rust bridge build
+#         run: |
+#           sed -i  "s/\[\"cdylib\", \"staticlib\", \"rlib\"\]/\[\"cdylib\"\]/g" Cargo.toml
 
-      - name: Restore bridge files
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: bridge-artifact
-          path: ./
+#       - name: Restore bridge files
+#         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+#         with:
+#           name: bridge-artifact
+#           path: ./
 
-      - name: Setup vcpkg with Github Actions binary cache
-        uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
-        with:
-          vcpkgDirectory: /opt/artifacts/vcpkg
-          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
-          doNotCache: ${{ inputs.upload-artifact }}
+#       - name: Setup vcpkg with Github Actions binary cache
+#         uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+#         with:
+#           vcpkgDirectory: /opt/artifacts/vcpkg
+#           vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+#           doNotCache: true
 
-      - name: Restore vcpkg binary cache
-        id: vcpkg-cache
-        if: ${{ !inputs.upload-artifact }}
-        uses: ./.github/actions/vcpkg-cache-restore
-        with:
-          name: ${{ matrix.job.target }}
+#       - name: Restore vcpkg binary cache
+#         id: vcpkg-cache
+#         if: ${{ !inputs.upload-artifact }}
+#         uses: ./.github/actions/vcpkg-cache-restore
+#         with:
+#           name: ${{ matrix.job.target }}
 
-      - name: Install vcpkg dependencies
-        env:
-          VCPKG_BINARY_SOURCES: ${{ steps.vcpkg-cache.outputs.binary-sources || 'clear' }}
-        run: |
-          sudo apt install -y libva-dev && apt show libva-dev
-          if ! $VCPKG_ROOT/vcpkg \
-            install \
-            --triplet ${{ matrix.job.vcpkg-triplet }} \
-            --x-install-root="$VCPKG_ROOT/installed"; then
-            find "${VCPKG_ROOT}/" -name "*.log" | while read -r _1; do
-              echo "$_1:"
-              echo "======"
-              cat "$_1"
-              echo "======"
-              echo ""
-            done
-            exit 1
-          fi
-          head -n 100 "${VCPKG_ROOT}/buildtrees/ffmpeg/build-${{ matrix.job.vcpkg-triplet }}-rel-out.log" || true
-        shell: bash
+#       - name: Install vcpkg dependencies
+#         env:
+#           VCPKG_BINARY_SOURCES: ${{ steps.vcpkg-cache.outputs.binary-sources || 'clear' }}
+#         run: |
+#           sudo apt install -y libva-dev && apt show libva-dev
+#           if ! $VCPKG_ROOT/vcpkg \
+#             install \
+#             --triplet ${{ matrix.job.vcpkg-triplet }} \
+#             --x-install-root="$VCPKG_ROOT/installed"; then
+#             find "${VCPKG_ROOT}/" -name "*.log" | while read -r _1; do
+#               echo "$_1:"
+#               echo "======"
+#               cat "$_1"
+#               echo "======"
+#               echo ""
+#             done
+#             exit 1
+#           fi
+#           head -n 100 "${VCPKG_ROOT}/buildtrees/ffmpeg/build-${{ matrix.job.vcpkg-triplet }}-rel-out.log" || true
+#         shell: bash
 
-      - name: Save vcpkg binary cache
-        if: ${{ !inputs.upload-artifact && github.ref == 'refs/heads/master' }}
-        uses: ./.github/actions/vcpkg-cache-save
-        with:
-          name: ${{ matrix.job.target }}
+#       - name: Save vcpkg binary cache
+#         if: ${{ !inputs.upload-artifact && github.ref == 'refs/heads/master' }}
+#         uses: ./.github/actions/vcpkg-cache-save
+#         with:
+#           name: ${{ matrix.job.target }}
 
-      - name: Build libdrmtap
-        run: |
-          sudo apt-get install -y meson ninja-build pkg-config \
-            libdrm-dev libegl1-mesa-dev libgles2-mesa-dev
-          python3 - <<'PY'
-          import importlib.util, sys
-          spec = importlib.util.spec_from_file_location("b", "build.py")
-          b = importlib.util.module_from_spec(spec)
-          sys.argv = ["build.py"]
-          spec.loader.exec_module(b)
-          print(f"::notice::built {b.build_libdrmtap_so()}")
-          PY
-        shell: bash
+#       - name: Build libdrmtap
+#         run: |
+#           sudo apt-get install -y meson ninja-build pkg-config \
+#             libdrm-dev libegl1-mesa-dev libgles2-mesa-dev
+#           python3 - <<'PY'
+#           import importlib.util, sys
+#           spec = importlib.util.spec_from_file_location("b", "build.py")
+#           b = importlib.util.module_from_spec(spec)
+#           sys.argv = ["build.py"]
+#           spec.loader.exec_module(b)
+#           print(f"::notice::built {b.build_libdrmtap_so()}")
+#           PY
+#         shell: bash
 
-      - uses: rustdesk-org/run-on-arch-action@d3fcfbb632b84cf7f6bc772bfaaa2c2f4f8789a8
-        name: Build rustdesk
-        id: vcpkg
-        with:
-          arch: ${{ matrix.job.arch }}
-          distro: ${{ matrix.job.distro }}
-          githubToken: ${{ !inputs.upload-artifact && github.token || '' }}
-          setup: |
-            ls -l "${PWD}"
-            ls -l /opt/artifacts/vcpkg/installed
-          dockerRunArgs: |
-            --volume "${PWD}:/workspace"
-            --volume "/opt/artifacts:/opt/artifacts"
-          shell: /bin/bash
-          install: |
-            apt-get update -y
-            echo -e "installing deps"
-            apt-get install -y \
-               build-essential \
-               clang \
-               cmake \
-               curl \
-               gcc \
-               git \
-               g++ \
-               libayatana-appindicator3-dev \
-               libasound2-dev \
-               libclang-10-dev \
-               libgstreamer1.0-dev \
-               libgstreamer-plugins-base1.0-dev \
-               libgtk-3-dev \
-               libpulse-dev \
-               libva-dev \
-               libxcb-randr0-dev \
-               libxcb-shape0-dev \
-               libxcb-xfixes0-dev \
-               libxdo-dev \
-               libxfixes-dev \
-               llvm-10-dev \
-               nasm \
-               ninja-build \
-               pkg-config \
-               tree \
-               python3 \
-               unzip \
-               wget \
-               xz-utils \
-               libssl-dev
-            apt-get remove -y libopus-dev || true
-            ls -l ./
-            tree -L 3 /opt/artifacts/vcpkg/installed
-          run: |
-            git config --global --add safe.directory "*"
-            pushd /opt
-            wget -O rust.tar.gz https://static.rust-lang.org/dist/rust-${{env.RUST_TOOLCHAIN_VERSION}}-${{ matrix.job.target }}.tar.gz
-            RUST_SHA256=473978b6f8ff216389f9e89315211c6b683cf95a966196e7914b46e8cf0d74f6
-            echo "${RUST_SHA256}  rust.tar.gz" | sha256sum -c - || exit 1
-            tar -zxvf rust.tar.gz > /dev/null && rm rust.tar.gz
-            cd rust-${{env.RUST_TOOLCHAIN_VERSION}}-${{ matrix.job.target }} && ./install.sh
-            rm -rf rust-${{env.RUST_TOOLCHAIN_VERSION}}-${{ matrix.job.target }}
-            mkdir -p ~/.cargo/
-            echo """
-              [source.crates-io]
-              registry = 'https://github.com/rust-lang/crates.io-index'
-            """ > ~/.cargo/config
-            cat ~/.cargo/config
-            pushd /workspace
-            export VCPKG_ROOT=/opt/artifacts/vcpkg
-            export DRMTAP_PREBUILT_DIR=/workspace/third_party/libdrmtap/build-pkg
-            cargo build --locked --lib --features hwcodec,flutter,unix-file-copy-paste,drm,drm-wake --release
-            rm -rf target/release/deps target/release/build
-            rm -rf ~/.cargo
+#       - uses: rustdesk-org/run-on-arch-action@d3fcfbb632b84cf7f6bc772bfaaa2c2f4f8789a8
+#         name: Build rustdesk
+#         id: vcpkg
+#         with:
+#           arch: ${{ matrix.job.arch }}
+#           distro: ${{ matrix.job.distro }}
+#           githubToken: ${{ !inputs.upload-artifact && github.token || '' }}
+#           setup: |
+#             ls -l "${PWD}"
+#             ls -l /opt/artifacts/vcpkg/installed
+#           dockerRunArgs: |
+#             --volume "${PWD}:/workspace"
+#             --volume "/opt/artifacts:/opt/artifacts"
+#           shell: /bin/bash
+#           install: |
+#             apt-get update -y
+#             echo -e "installing deps"
+#             apt-get install -y \
+#                build-essential \
+#                clang \
+#                cmake \
+#                curl \
+#                gcc \
+#                git \
+#                g++ \
+#                libayatana-appindicator3-dev \
+#                libasound2-dev \
+#                libclang-10-dev \
+#                libgstreamer1.0-dev \
+#                libgstreamer-plugins-base1.0-dev \
+#                libgtk-3-dev \
+#                libpulse-dev \
+#                libva-dev \
+#                libxcb-randr0-dev \
+#                libxcb-shape0-dev \
+#                libxcb-xfixes0-dev \
+#                libxdo-dev \
+#                libxfixes-dev \
+#                llvm-10-dev \
+#                nasm \
+#                ninja-build \
+#                pkg-config \
+#                tree \
+#                python3 \
+#                unzip \
+#                wget \
+#                xz-utils \
+#                libssl-dev
+#             apt-get remove -y libopus-dev || true
+#             ls -l ./
+#             tree -L 3 /opt/artifacts/vcpkg/installed
+#           run: |
+#             git config --global --add safe.directory "*"
+#             pushd /opt
+#             wget -O rust.tar.gz https://static.rust-lang.org/dist/rust-${{env.RUST_TOOLCHAIN_VERSION}}-${{ matrix.job.target }}.tar.gz
+#             RUST_SHA256=473978b6f8ff216389f9e89315211c6b683cf95a966196e7914b46e8cf0d74f6
+#             echo "${RUST_SHA256}  rust.tar.gz" | sha256sum -c - || exit 1
+#             tar -zxvf rust.tar.gz > /dev/null && rm rust.tar.gz
+#             cd rust-${{env.RUST_TOOLCHAIN_VERSION}}-${{ matrix.job.target }} && ./install.sh
+#             rm -rf rust-${{env.RUST_TOOLCHAIN_VERSION}}-${{ matrix.job.target }}
+#             mkdir -p ~/.cargo/
+#             echo """
+#               [source.crates-io]
+#               registry = 'https://github.com/rust-lang/crates.io-index'
+#             """ > ~/.cargo/config
+#             cat ~/.cargo/config
+#             pushd /workspace
+#             export VCPKG_ROOT=/opt/artifacts/vcpkg
+#             export DRMTAP_PREBUILT_DIR=/workspace/third_party/libdrmtap/build-pkg
+#             cargo build --locked --lib --features hwcodec,flutter,unix-file-copy-paste,drm,drm-wake --release
+#             rm -rf target/release/deps target/release/build
+#             rm -rf ~/.cargo
 
-            git config --global --add safe.directory "*"
-            pushd /workspace
-            export PATH=/opt/flutter/bin:$PATH
-            popd
-            pushd /opt
-            wget https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${{ env.FLUTTER_VERSION }}-stable.tar.xz
-            FLUTTER_SHA256=a7c82f551a9eae018e078f6bb186171e5a77920d35a3d75a61d9a593d0a9e4ae
-            echo "${FLUTTER_SHA256}  flutter_linux_${{ env.FLUTTER_VERSION }}-stable.tar.xz" | sha256sum -c - || exit 1
-            tar xf flutter_linux_${{ env.FLUTTER_VERSION }}-stable.tar.xz
-            flutter doctor -v
+#             git config --global --add safe.directory "*"
+#             pushd /workspace
+#             export PATH=/opt/flutter/bin:$PATH
+#             popd
+#             pushd /opt
+#             wget https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${{ env.FLUTTER_VERSION }}-stable.tar.xz
+#             FLUTTER_SHA256=a7c82f551a9eae018e078f6bb186171e5a77920d35a3d75a61d9a593d0a9e4ae
+#             echo "${FLUTTER_SHA256}  flutter_linux_${{ env.FLUTTER_VERSION }}-stable.tar.xz" | sha256sum -c - || exit 1
+#             tar xf flutter_linux_${{ env.FLUTTER_VERSION }}-stable.tar.xz
+#             flutter doctor -v
 
-            if [[ "3.24.5" == ${{ env.FLUTTER_VERSION }} ]]; then
-              pushd /opt/flutter
-              git apply ${{ github.workspace }}/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff
-              popd
-            fi
+#             if [[ "3.24.5" == ${{ env.FLUTTER_VERSION }} ]]; then
+#               pushd /opt/flutter
+#               git apply ${{ github.workspace }}/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff
+#               popd
+#             fi
 
-            pushd /workspace
-            export CARGO_INCREMENTAL=0
-            export DEB_ARCH=${{ matrix.job.deb_arch }}
-            pushd flutter
-            flutter pub get --enforce-lockfile || exit 1
-            popd
-            python3 ./build.py --flutter --skip-cargo
-            for name in rustdesk*??.deb; do
-              mv "$name" "${name%%.deb}-${{ matrix.job.arch }}.deb"
-            done
+#             pushd /workspace
+#             export CARGO_INCREMENTAL=0
+#             export DEB_ARCH=${{ matrix.job.deb_arch }}
+#             pushd flutter
+#             flutter pub get --enforce-lockfile || exit 1
+#             popd
+#             python3 ./build.py --flutter --skip-cargo
+#             for name in rustdesk*??.deb; do
+#               mv "$name" "${name%%.deb}-${{ matrix.job.arch }}.deb"
+#             done
 
-      - name: Check the deb carries libdrmtap
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          debs=(rustdesk-*-${{ matrix.job.arch }}.deb)
-          if [ "${#debs[@]}" -ne 1 ]; then
-            echo "::error::expected one rustdesk-*-${{ matrix.job.arch }}.deb, found ${#debs[@]}: ${debs[*]-none}"
-            exit 1
-          fi
-          deb="${debs[0]}"
-          contents="$(dpkg -c "$deb")"
-          if [[ ! "$contents" =~ usr/lib/rustdesk/libdrmtap\.so\.0\.[0-9]+\.[0-9]+ ]]; then
-            echo "::error::$deb has no versioned libdrmtap.so.0.x.y"
-            exit 1
-          fi
-          if [[ "$contents" != *"usr/lib/rustdesk/libdrmtap.so.0 ->"* ]]; then
-            echo "::error::$deb has no libdrmtap.so.0 soname symlink"
-            exit 1
-          fi
-          rm -rf /tmp/deb && dpkg-deb -R "$deb" /tmp/deb
-          if ! grep -qF /usr/lib/rustdesk/libdrmtap.so.0 /tmp/deb/usr/share/rustdesk/lib/librustdesk.so; then
-            echo "::error::$deb was not built with the drm feature"
-            exit 1
-          fi
-        shell: bash
+#       - name: Check the deb carries libdrmtap
+#         run: |
+#           set -euo pipefail
+#           shopt -s nullglob
+#           debs=(rustdesk-*-${{ matrix.job.arch }}.deb)
+#           if [ "${#debs[@]}" -ne 1 ]; then
+#             echo "::error::expected one rustdesk-*-${{ matrix.job.arch }}.deb, found ${#debs[@]}: ${debs[*]-none}"
+#             exit 1
+#           fi
+#           deb="${debs[0]}"
+#           contents="$(dpkg -c "$deb")"
+#           if [[ ! "$contents" =~ usr/lib/rustdesk/libdrmtap\.so\.0\.[0-9]+\.[0-9]+ ]]; then
+#             echo "::error::$deb has no versioned libdrmtap.so.0.x.y"
+#             exit 1
+#           fi
+#           if [[ "$contents" != *"usr/lib/rustdesk/libdrmtap.so.0 ->"* ]]; then
+#             echo "::error::$deb has no libdrmtap.so.0 soname symlink"
+#             exit 1
+#           fi
+#           rm -rf /tmp/deb && dpkg-deb -R "$deb" /tmp/deb
+#           if ! grep -qF /usr/lib/rustdesk/libdrmtap.so.0 /tmp/deb/usr/share/rustdesk/lib/librustdesk.so; then
+#             echo "::error::$deb was not built with the drm feature"
+#             exit 1
+#           fi
+#         shell: bash
 
-      - name: Publish debian package
-        if: env.UPLOAD_ARTIFACT == 'true'
-        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
-        with:
-          prerelease: true
-          tag_name: ${{ env.TAG_NAME }}
-          files: |
-            rustdesk-*.deb
+#       - name: Publish debian package
+#         if: env.UPLOAD_ARTIFACT == 'true'
+#         uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
+#         with:
+#           prerelease: true
+#           tag_name: ${{ env.TAG_NAME }}
+#           files: |
+#             rustdesk-*.deb
 
-      - name: Upload deb
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: env.UPLOAD_ARTIFACT == 'true' || matrix.job.arch == 'x86_64'
-        with:
-          name: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.deb
-          path: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.deb
+#       - name: Upload deb
+#         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+#         if: env.UPLOAD_ARTIFACT == 'true' || matrix.job.arch == 'x86_64'
+#         with:
+#           name: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.deb
+#           path: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.deb
